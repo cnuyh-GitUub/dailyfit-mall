@@ -35,6 +35,17 @@
   thead th { background: #edf3fa }
   td input { text-align: center; min-width: 58px }
   .badge { color: #204775; background: #e6eef9; padding: 4px 9px; border-radius: 6px; font-size: 14px; font-weight: 700 }
+  .product-picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-top: 12px }
+  .product-card { display: grid; grid-template-columns: 39px minmax(0, 1fr); gap: 8px; align-items: center; text-align: left; min-height: 70px; padding: 8px; overflow-wrap: anywhere }
+  .product-card svg { display: block }
+  .card-meta { display: block; margin-bottom: 2px; font-size: 12px; color: #475870 }
+  .product-card[aria-pressed="true"] .card-meta { color: #e1edff }
+  .product-info { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 10px }
+  .product-thumb { flex: none; padding: 7px; background: #f1f4f8; border-radius: 8px }
+  .product-thumb svg { display: block }
+  .product-options { display: flex; gap: 6px; flex-wrap: wrap; list-style: none; padding: 0; margin: 4px 0 12px }
+  .product-options li { border: 1px solid #dce3ed; padding: 3px 8px; border-radius: 6px; font-size: 14px }
+  .product-options small { font-size: 12px; color: #475870 }
   .measure-guide { margin: 14px 0; padding: 14px; background: #f4f7fc; border: 1px solid #dce5f2; border-radius: 12px }
   .measure-guide h3 { margin: 0 0 5px; font-size: 17px }
   .measure-layout { display: grid; grid-template-columns: minmax(150px, 230px) 1fr; gap: 16px; align-items: center }
@@ -66,15 +77,20 @@
   #notice { min-height: 24px; margin: 9px 0 0; color: #214b82; font-size: 14px }
   #status-detail { margin-top: 8px }
   [hidden] { display: none !important }
-  @media (max-width: 550px) { .measure-layout { grid-template-columns: 1fr } .measure-figure svg { max-width: 200px } }
+  @media (max-width: 550px) { .measure-layout { grid-template-columns: 1fr } .measure-figure svg { max-width: 200px } .product-picker { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
   @media (max-width: 480px) { .panel { padding: 12px } .photo-row { grid-template-columns: 1fr } }
 </style>
 </head>
 <body>
 <header><div class="bar"><strong>데일리핏 운영자</strong><a href="a.html" target="_blank" rel="noopener">고객 화면 열기</a></div></header>
 <main>
-  <h1>와이드 데님 팬츠 사이즈 비교 관리</h1>
-  <p class="muted">같은 브라우저에서 작성자와 검토자 역할을 바꿔 실습한다.</p>
+  <h1>상품별 사이즈 관리</h1>
+  <section class="panel" aria-labelledby="catalog-heading">
+    <h2 id="catalog-heading">상품 선택</h2>
+    <div class="product-picker" id="product-picker" role="group" aria-label="상품 선택"></div>
+  </section>
+  <section class="panel" id="product-detail" aria-label="선택한 상품 정보"></section>
+  <div id="denim-controls">
   <section class="panel" aria-labelledby="role-heading">
     <div class="heading">
       <h2 id="role-heading">실습 역할</h2>
@@ -153,17 +169,58 @@
       <button type="button" id="reset-no">취소</button>
     </div>
   </div>
+  </div>
 </main>
+<script src="catalog.js"></script>
 <script>
 const KEY = "dailyfit.denim-fit-review.v1";
 const sizes = ["S", "M", "L"];
 const fields = ["허리", "허벅지", "밑위", "총장"];
 const measurementTypes = ["waist", "thigh", "rise", "length"];
 const tasks = [["front", "정면 사진 주소"], ["side", "측면 사진 주소"], ["note", "기장·허리 여유·핏 설명"]];
-const baseline = { rows: { S: [72,31,28,100], M: [76,32.5,29,101], L: [80,34,30,102] } };
+const baseline = { rows: PRODUCTS.find((product) => product.id === "denim").measure.rows };
 const statusText = { approved: "검수 완료", pending: "검수 대기", rejected: "수정 요청" };
 const el = (id) => document.getElementById(id);
 let role = "writer";
+
+function selectProduct(product) {
+  const isDenim = product.id === "denim";
+  document.querySelectorAll("#product-picker button").forEach((button) => {
+    button.setAttribute("aria-pressed", button.dataset.product === product.id);
+  });
+  el("denim-controls").hidden = !isDenim;
+  const model = product.model;
+  const measure = product.measure;
+  const options = product.sizes.map(({size, stock}) =>
+    '<li><strong>' + size + '</strong> <small>' + stock + '</small></li>').join("");
+  const modelNote = model ? model.height + 'cm · ' + model.weight + 'kg · ' + model.size + ' 착용' : '등록된 착용 정보 없음';
+  let measureTable = '';
+  if (!isDenim) {
+    if (!measure) {
+      measureTable = '<p class="muted">등록된 실측값 없음</p>';
+    } else {
+      const headers = measure.cols.map((column) => '<th scope="col">' + column + '</th>').join("");
+      const rows = Object.entries(measure.rows).map(([size, values]) =>
+        '<tr><th scope="row">' + size + '</th>' + values.map((value) => '<td>' + value + '</td>').join("") + '</tr>').join("");
+      measureTable = '<h3>사이즈별 실측값 (cm)</h3><div class="table"><table><thead><tr><th scope="col">사이즈</th>' +
+        headers + '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+    }
+  }
+  el("product-detail").innerHTML = '<div class="product-info"><div class="product-thumb" aria-hidden="true">' +
+    productImage(product, 54) + '</div><div><h2>' + product.name + '</h2><p class="muted">' +
+    product.brand + ' · ' + product.category + '</p><p class="muted">' + (isDenim ? '실측 입력·검수' : '상품 정보 조회') +
+    '</p></div></div><ul class="product-options" aria-label="사이즈 옵션과 재고">' + options +
+    '</ul><p><strong>모델 착용 정보</strong> · ' + modelNote + '</p>' + measureTable;
+}
+
+el("product-picker").innerHTML = PRODUCTS.map((product) =>
+  '<button type="button" class="product-card" data-product="' + product.id + '" aria-pressed="false"><span aria-hidden="true">' +
+  productImage(product, 33) + '</span><span><span class="card-meta">' + product.category + '</span>' + product.name + '</span></button>').join("");
+el("product-picker").addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-product]");
+  if (button) selectProduct(PRODUCTS.find(({id}) => id === button.dataset.product));
+});
+selectProduct(PRODUCTS[0]);
 
 el("fit-rows").innerHTML = sizes.map((size) => '<tr><th scope="row">' + size + '</th>' +
   fields.map((field, i) => '<td><input type="number" step="any" min="1" max="200" inputmode="decimal" required id="' +

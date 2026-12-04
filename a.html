@@ -213,7 +213,24 @@ const state = {
 // ===================================================
 const won = (n) => n.toLocaleString("ko-KR") + "원";
 const salePrice = (p) => Math.round(p.price * (100 - p.discount) / 100 / 100) * 100;
-const findProduct = (id) => PRODUCTS.find((p) => p.id === id);
+const FIT_STORAGE_KEY = "dailyfit.denim-fit-review.v1";
+function findProduct(id) {
+  const product = PRODUCTS.find((item) => item.id === id);
+  if (id !== "denim" || !product) return product;
+  try {
+    const approved = JSON.parse(localStorage.getItem(FIT_STORAGE_KEY))?.approved;
+    const sizes = product.sizes.map(({size}) => size);
+    const columns = product.measure.cols;
+    if (!approved || !sizes.every((size) => {
+      const row = approved.rows?.[size];
+      return Array.isArray(row) && row.length === columns.length &&
+        row.every((value) => Number.isFinite(value) && value >= 1 && value <= 200);
+    })) return product;
+    return { ...product, measure: {...product.measure, rows:approved.rows}, fitPhotos:approved.photos };
+  } catch {
+    return product;
+  }
+}
 const cartCount = () => state.cart.reduce((s, i) => s + i.qty, 0);
 
 function go(page, productId) {
@@ -436,7 +453,7 @@ function FitEntry(p) {
 }
 
 function OptionSheet(p) {
-  if (fitView) return FitPanel(p);
+  if (fitView && fitModes(p).includes(fitView.mode)) return FitPanel(p);
   return `<div class="dim" onclick="closeSheet()"></div>
     <div class="sheet" role="dialog" aria-label="옵션 선택">
       <div class="handle"></div>
@@ -503,6 +520,21 @@ function render() {
   const pages = { home: HomePage, detail: DetailPage, cart: CartPage, done: DonePage };
   document.getElementById("app").innerHTML = pages[state.page]();
 }
+window.addEventListener("storage", (event) => {
+  if (event.key !== FIT_STORAGE_KEY && event.key !== null) return;
+  if (state.page !== "detail" || state.productId !== "denim") return;
+  if (fitView && !fitModes(findProduct("denim")).includes(fitView.mode)) fitView = null;
+  if (fitView) {
+    const activeId = document.activeElement?.id;
+    const expanded = document.getElementById("fit-table")?.open;
+    render();
+    const table = document.getElementById("fit-table");
+    if (table) table.open = Boolean(expanded);
+    document.getElementById(activeId || "fit-heading")?.focus({preventScroll:true});
+    return;
+  }
+  render();
+});
 render();
 </script>
 </body>

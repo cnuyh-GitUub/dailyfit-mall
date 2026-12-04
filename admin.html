@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>데일리핏 · 사이즈 비교 관리</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #f1f4f8; color: #19283c; font: 16px/1.5 system-ui, "Malgun Gothic", sans-serif }
+  header { background: #182a43; color: white }
+  .bar, main { width: min(100% - 32px, 850px); margin-inline: auto }
+  .bar { min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 12px }
+  .bar a { color: #e1edff }
+  main { padding-block: 26px 42px }
+  h1 { margin: 0 0 6px; font-size: clamp(24px, 4vw, 34px); letter-spacing: -.04em }
+  h2 { margin: 0 0 8px; font-size: 20px }
+  p { margin: 0 0 10px }
+  .muted { color: #475870; font-size: 14px }
+  .panel { background: white; border: 1px solid #dce3ed; border-radius: 14px; padding: 18px; margin-top: 16px }
+  .heading, .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
+  .heading { justify-content: space-between }
+  .heading h2 { margin: 0 }
+  .actions { margin-top: 13px }
+  button, input, textarea { font: inherit }
+  button { min-height: 42px; border: 1px solid #bdcbdc; border-radius: 8px; background: white; color: #19283c; padding: 6px 12px; cursor: pointer }
+  button.primary, button[aria-pressed="true"] { background: #214b82; border-color: #214b82; color: white; font-weight: 700 }
+  button:disabled { opacity: .55; cursor: default }
+  :focus-visible { outline: 3px solid #6a9ce1; outline-offset: 2px }
+  input, textarea { color: #19283c; background: #f8fafd; border: 1px solid #c4d0e0; border-radius: 7px; min-height: 40px; width: 100%; padding: 6px 8px }
+  input[readonly], textarea[readonly] { background: #f1f4f8 }
+  tbody th { text-align: left }
+  .table { overflow-x: auto; margin-block: 8px }
+  table { width: 100%; border-collapse: collapse; min-width: 390px; text-align: center; font-size: 14px }
+  th, td { padding: 6px; border-bottom: 1px solid #e1e7f0 }
+  thead th { background: #edf3fa }
+  td input { text-align: center; min-width: 58px }
+  .badge { color: #204775; background: #e6eef9; padding: 4px 9px; border-radius: 6px; font-size: 14px; font-weight: 700 }
+  details { margin-top: 14px }
+  summary { cursor: pointer; font-weight: 700 }
+  .photo-row { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; margin: 10px 0 }
+  .photo-row legend, label { font-size: 14px; font-weight: 600 }
+  .photo-row label:last-child { grid-column: 1 / -1 }
+  fieldset { border: 1px solid #dce3ed; border-radius: 8px; padding: 9px; min-width: 0 }
+  #notice { min-height: 24px; margin: 9px 0 0; color: #214b82; font-size: 14px }
+  #status-detail { margin-top: 8px }
+  [hidden] { display: none !important }
+  @media (max-width: 480px) { .panel { padding: 12px } .photo-row { grid-template-columns: 1fr } }
+</style>
+</head>
+<body>
+<header><div class="bar"><strong>데일리핏 운영자</strong><a href="a.html" target="_blank" rel="noopener">고객 화면 열기</a></div></header>
+<main>
+  <h1>와이드 데님 팬츠 사이즈 비교 관리</h1>
+  <p class="muted">같은 브라우저에서 작성자와 검토자 역할을 바꿔 실습한다.</p>
+  <section class="panel" aria-labelledby="role-heading">
+    <div class="heading">
+      <h2 id="role-heading">실습 역할</h2>
+      <div role="group" aria-label="실습 역할 선택">
+        <button type="button" id="writer" aria-pressed="true">작성자</button>
+        <button type="button" id="reviewer" aria-pressed="false">검토자</button>
+      </div>
+    </div>
+    <p class="muted" id="role-detail"></p>
+  </section>
+  <form class="panel" id="fit-form" novalidate>
+    <div class="heading"><h2>사이즈별 실측값 (cm)</h2><span class="badge" id="status">검수 완료</span></div>
+    <p class="muted" id="status-detail"></p>
+    <div class="table">
+      <table>
+        <thead><tr><th scope="col">사이즈</th><th scope="col">허리</th><th scope="col">허벅지</th><th scope="col">밑위</th><th scope="col">총장</th></tr></thead>
+        <tbody id="fit-rows"></tbody>
+      </table>
+    </div>
+    <p class="muted">실측값 12칸에 1~200 사이의 숫자(cm)를 입력한다. 소수 입력이 가능하다.</p>
+    <details id="photo-details">
+      <summary>착용 사진 및 핏 설명 (선택)</summary>
+      <p class="muted">사진을 노출하려면 동일 모델의 S·M·L 정면·측면 HTTPS 이미지 주소 6개와 사이즈별 설명을 모두 입력한다. 사용할 수 있는 사진만 등록한다.</p>
+      <div id="fit-photos"></div>
+    </details>
+    <div class="actions" id="writer-actions">
+      <button type="submit" class="primary" id="request">검수 요청</button>
+    </div>
+    <div id="review-actions" hidden>
+      <label for="reason">수정 요청 사유</label>
+      <textarea id="reason" rows="2" maxlength="200" placeholder="수정이 필요한 부분을 적어 주세요."></textarea>
+      <div class="actions"><button type="button" class="primary" id="approve">승인</button><button type="button" id="reject">수정 요청</button></div>
+    </div>
+    <p id="notice" role="status" aria-live="polite"></p>
+  </form>
+  <div class="actions"><button type="button" id="reset" aria-expanded="false" aria-controls="reset-confirm">데이터 초기화</button></div>
+  <div class="panel" id="reset-confirm" hidden>
+    <p>이 브라우저의 실습 데이터를 원본 상품 실측값으로 되돌릴까요?</p>
+    <div class="actions">
+      <button type="button" class="primary" id="reset-yes">초기화 확인</button>
+      <button type="button" id="reset-no">취소</button>
+    </div>
+  </div>
+</main>
+<script>
+const KEY = "dailyfit.denim-fit-review.v1";
+const sizes = ["S", "M", "L"];
+const fields = ["허리", "허벅지", "밑위", "총장"];
+const tasks = [["front", "정면 사진 주소"], ["side", "측면 사진 주소"], ["note", "기장·허리 여유·핏 설명"]];
+const baseline = { rows: { S: [72,31,28,100], M: [76,32.5,29,101], L: [80,34,30,102] } };
+const statusText = { approved: "검수 완료", pending: "검수 대기", rejected: "수정 요청" };
+const el = (id) => document.getElementById(id);
+let role = "writer";
+
+el("fit-rows").innerHTML = sizes.map((size) => '<tr><th scope="row">' + size + '</th>' +
+  fields.map((field, i) => '<td><input type="number" step="any" min="1" max="200" inputmode="decimal" required id="' +
+    size + '-' + i + '" aria-label="' + size + ' ' + field + ' cm"></td>').join("") + '</tr>').join("");
+el("fit-photos").innerHTML = sizes.map((size) => '<fieldset class="photo-row"><legend>' + size + '</legend>' +
+  tasks.map(([id, label]) => '<label>' + label + '<input type="' + (id === "note" ? "text" : "url") +
+    '" id="' + size + '-' + id + '" aria-label="' + size + ' ' + label + '" maxlength="' +
+    (id === "note" ? 200 : 2000) + '"></label>').join("") + '</fieldset>').join("");
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || { status: "approved", approved: baseline }; }
+  catch { return { status: "approved", approved: baseline }; }
+}
+
+function say(message) { el("notice").textContent = message; }
+
+function save(record, message) {
+  try { localStorage.setItem(KEY, JSON.stringify(record)); }
+  catch { say("브라우저에 저장하지 못했다. 저장 권한과 용량을 확인해 주세요."); return; }
+  renderForm(record);
+  say(message);
+}
+
+function collect() {
+  const rows = {};
+  const photos = {};
+  let validRows = true;
+  for (const size of sizes) {
+    rows[size] = fields.map((_, i) => {
+      const input = el(size + "-" + i);
+      if (!input.value || !input.validity.valid || !Number.isFinite(input.valueAsNumber)) validRows = false;
+      return input.valueAsNumber;
+    });
+    photos[size] = Object.fromEntries(tasks.map(([id]) => [id, el(size + "-" + id).value.trim()]));
+  }
+  if (!validRows) return {error: "실측값 12칸에 1~200 사이의 숫자(cm)를 입력해 주세요."};
+  const anyPhoto = Object.values(photos).some((item) => Object.values(item).some(Boolean));
+  if (anyPhoto && !sizes.every((size) => tasks.every(([id]) => {
+    const value = photos[size][id];
+    if (id === "note") return Boolean(value);
+    try { return new URL(value).protocol === "https:"; }
+    catch { return false; }
+  }))) return {error: "사진 주소 6개를 HTTPS로 입력하고, S·M·L 설명을 모두 작성해 주세요."};
+  return {data: {rows, ...(anyPhoto ? {photos} : {})}};
+}
+
+function updateButtons(record) {
+  el("request").disabled = role !== "writer" || record.status === "pending" || Boolean(collect().error);
+  el("approve").disabled = role !== "reviewer" || record.status !== "pending";
+  el("reject").disabled = el("approve").disabled || !el("reason").value.trim();
+}
+
+function renderForm(record) {
+  const entry = record.draft || record.approved || baseline;
+  const editable = role === "writer" && record.status !== "pending";
+  for (const size of sizes) {
+    fields.forEach((_, i) => { el(size + "-" + i).value = entry.rows[size][i]; });
+    tasks.forEach(([id]) => { el(size + "-" + id).value = entry.photos?.[size]?.[id] || ""; });
+  }
+  document.querySelectorAll("#fit-form input").forEach((input) => { input.readOnly = !editable; });
+  el("writer").setAttribute("aria-pressed", role === "writer");
+  el("reviewer").setAttribute("aria-pressed", role === "reviewer");
+  el("role-detail").textContent = role === "writer" ? "담당 상품의 데이터를 입력하고 검수를 요청한다." : "요청된 값을 검토해 승인하거나 수정 사유를 남긴다.";
+  el("status").textContent = statusText[record.status];
+  el("status-detail").textContent = record.status === "rejected" ? "수정 사유 · " + record.reason :
+    record.status === "pending" ? "검수 전까지 고객 화면에는 마지막 승인값이 표시된다." :
+    "고객 화면에는 현재 승인된 값이 표시된다. 새 값은 승인 후에 반영된다.";
+  el("writer-actions").hidden = role !== "writer";
+  el("review-actions").hidden = role !== "reviewer" || record.status !== "pending";
+  el("reason").value = "";
+  updateButtons(record);
+}
+
+for (const name of ["writer", "reviewer"]) {
+  el(name).addEventListener("click", () => { role = name; renderForm(load()); say(""); });
+}
+el("fit-form").addEventListener("input", (event) => {
+  updateButtons(load());
+  if (role === "writer" && event.target.matches("input")) say(collect().error || "");
+});
+el("fit-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const record = load();
+  if (role !== "writer" || record.status === "pending") return;
+  const {data, error} = collect();
+  if (error) { say(error); return; }
+  save({status: "pending", approved: record.approved, draft: data}, "검수 요청을 저장했다.");
+});
+el("approve").addEventListener("click", () => {
+  const record = load();
+  if (role !== "reviewer" || record.status !== "pending") return;
+  save({status: "approved", approved: record.draft}, "승인한 값이 고객 화면에 반영됐다.");
+});
+el("reject").addEventListener("click", () => {
+  const record = load();
+  const reason = el("reason").value.trim();
+  if (role !== "reviewer" || record.status !== "pending" || !reason) return;
+  save({...record, status: "rejected", reason}, "수정 요청을 저장했다.");
+});
+function showReset(visible) {
+  el("reset-confirm").hidden = !visible;
+  el("reset").setAttribute("aria-expanded", visible);
+  el(visible ? "reset-yes" : "reset").focus();
+}
+el("reset").addEventListener("click", () => showReset(el("reset-confirm").hidden));
+el("reset-no").addEventListener("click", () => showReset(false));
+el("reset-yes").addEventListener("click", () => {
+  try { localStorage.removeItem(KEY); }
+  catch { say("브라우저 저장 공간을 사용할 수 없다."); return; }
+  renderForm(load());
+  showReset(false);
+  say("원본 상품 실측값으로 초기화했다.");
+});
+window.addEventListener("storage", (event) => {
+  if (event.key === KEY || event.key === null) renderForm(load());
+});
+renderForm(load());
+</script>
+</body>
+</html>

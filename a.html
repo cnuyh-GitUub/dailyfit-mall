@@ -94,6 +94,7 @@
   .fit-photo img[hidden] { display:none }
   .fit-summary { padding:12px; background:#f1f5fb; border:1px solid #dde7f2; border-radius:12px; margin-bottom:12px }
   .fit-summary h3 { font-size:16px; margin-bottom:8px; color:#233f64 }
+  .fit-model { margin:0 0 10px; padding:9px 10px; border-radius:8px; background:#f1f5fb; color:#233f64; font-size:14px; line-height:1.45 }
   .fit-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px }
   .fit-metrics div { padding:8px 4px; border-radius:8px; text-align:center; background:#fff }
   .fit-metrics dt,.fit-metrics dd { font-size:14px; line-height:1.4 }
@@ -227,19 +228,28 @@ const state = {
 const won = (n) => n.toLocaleString("ko-KR") + "원";
 const salePrice = (p) => Math.round(p.price * (100 - p.discount) / 100 / 100) * 100;
 const FIT_STORAGE_KEY = "dailyfit.denim-fit-review.v1";
+const reviewKey = (id) => id === "denim" ? FIT_STORAGE_KEY : "dailyfit.product-fit-review.v1." + id;
 function findProduct(id) {
   const product = PRODUCTS.find((item) => item.id === id);
-  if (id !== "denim" || !product) return product;
+  if (!product) return product;
   try {
-    const approved = JSON.parse(localStorage.getItem(FIT_STORAGE_KEY))?.approved;
+    const approved = JSON.parse(localStorage.getItem(reviewKey(id)))?.approved;
+    if (!approved) return product;
     const sizes = product.sizes.map(({size}) => size);
-    const columns = product.measure.cols;
-    if (!approved || !sizes.every((size) => {
+    const columns = approved.cols ?? product.measure?.cols;
+    const validRows = Array.isArray(columns) && columns.length &&
+      columns.every((column) => typeof column === "string" && column.trim()) && sizes.every((size) => {
       const row = approved.rows?.[size];
       return Array.isArray(row) && row.length === columns.length &&
         row.every((value) => Number.isFinite(value) && value >= 1 && value <= 200);
-    })) return product;
-    return { ...product, measure: {...product.measure, rows:approved.rows}, fitPhotos:approved.photos };
+    });
+    const measure = approved.rows === null ? null : validRows ? {
+      cols: columns, rows: Object.fromEntries(sizes.map((size) => [size, approved.rows[size]]))
+    } : product.measure;
+    const model = approved.model;
+    const validModel = model && sizes.includes(model.size) && Number.isFinite(model.height) &&
+      model.height >= 1 && model.height <= 300 && Number.isFinite(model.weight) && model.weight >= 1 && model.weight <= 500;
+    return { ...product, measure, model: model === null ? null : validModel ? model : product.model, fitPhotos: approved.photos };
   } catch {
     return product;
   }
@@ -249,7 +259,7 @@ const cartCount = () => state.cart.reduce((s, i) => s + i.qty, 0);
 function go(page, productId) {
   state.page = page;
   if (productId) state.productId = productId;
-  state.sheetOpen = false; state.selectedSize = null; state.warn = false;
+  state.sheetOpen = false; state.selectedSize = null; state.warn = false; fitView = null;
   render(); window.scrollTo(0, 0);
 }
 
@@ -304,7 +314,7 @@ function DetailPage() {
   const sizeTable = p.measure ? `
     <div class="size-table">
       <h4>실측 사이즈 (cm)</h4>
-      <table><tr><th>사이즈</th>${p.measure.cols.map((c) => `<th>${c}</th>`).join("")}</tr>
+      <table><tr><th>사이즈</th>${p.measure.cols.map((c) => `<th>${fitEscape(c)}</th>`).join("")}</tr>
       ${Object.entries(p.measure.rows).map(([s, v]) => `<tr><td>${s}</td>${v.map((x) => `<td>${x}</td>`).join("")}</tr>`).join("")}
       </table>
     </div>` : "";
@@ -341,16 +351,20 @@ const FIT_LABELS = { photo: "사이즈별 착용 핏 비교", measure: "사이�
 let fitView = null;
 
 function fitModes(p) {
-  if (p?.id !== "denim") return [];
-  const hasPhotos = FIT_SIZES.every((size) => ["front", "side"].every((angle) =>
+  const hasPhotos = p?.id === "denim" && FIT_SIZES.every((size) => ["front", "side"].every((angle) =>
     typeof p.fitPhotos?.[size]?.[angle] === "string" && p.fitPhotos[size][angle].trim()));
-  const hasMeasures = p.measure && FIT_SIZES.every((size) => Array.isArray(p.measure.rows[size]));
+  const hasMeasures = Object.keys(p?.measure?.rows ?? {}).length > 0;
   return [hasPhotos && "photo", hasMeasures && "measure"].filter(Boolean);
 }
 
+const fitSizes = (product, mode) => mode === "photo" ? FIT_SIZES : Object.keys(product.measure.rows);
+
 function openFit(mode) {
-  if (!state.sheetOpen || !fitModes(findProduct(state.productId)).includes(mode)) return;
-  fitView = {mode, size: FIT_SIZES.includes(state.selectedSize) ? state.selectedSize : "M", angle: "front"};
+  const product = findProduct(state.productId);
+  if (!state.sheetOpen || !fitModes(product).includes(mode)) return;
+  const sizes = fitSizes(product, mode);
+  const size = [state.selectedSize, "M", sizes[0]].find((option) => sizes.includes(option));
+  fitView = {mode, size, angle: "front"};
   render();
   document.getElementById("fit-heading")?.focus();
 }
@@ -370,7 +384,7 @@ function setFitValue(key, value) {
   document.querySelector(".fit-panel").scrollTop = scroll;
   const table = document.getElementById("fit-table");
   if (table) table.open = Boolean(expanded);
-  document.getElementById("fit-" + key + "-" + value)?.focus({preventScroll:true});
+  document.getElementById("fit-" + key + "-" + encodeURIComponent(value))?.focus({preventScroll:true});
 }
 
 function fitEscape(value) {
@@ -382,14 +396,13 @@ function fitEscape(value) {
 function FitButtons(key, options, label) {
   return `<div class="fit-buttons" role="group" aria-label="${label}">
     ${options.map(([value, text]) => `<button type="button" class="fit-choice"
-      id="fit-${key}-${value}" aria-pressed="${fitView[key] === value}"
+      id="fit-${key}-${encodeURIComponent(value)}" aria-pressed="${fitView[key] === value}"
       onclick="setFitValue('${key}', '${value}')">${text}</button>`).join("")}</div>`;
 }
 
 function FitMeasures(measure, size) {
   if (!measure?.rows[size]) return "";
-  const fields = measure.cols.map((name, index) => [name, measure.rows[size][index]])
-    .filter(([name]) => ["허리", "허벅지", "총장"].includes(name));
+  const fields = measure.cols.map((name, index) => [name, measure.rows[size][index]]);
   return `<section class="fit-summary" aria-live="polite">
     <h3>${size} 사이즈 실측</h3><dl class="fit-metrics">${fields.map(([name, value]) =>
       `<div><dt>${fitEscape(name)}</dt><dd>${fitEscape(value)} cm</dd></div>`).join("")}</dl></section>
@@ -420,8 +433,8 @@ function FitPanel(p) {
       <div class="handle"></div><div class="sheet-head">
         <b id="fit-heading" tabindex="-1">${FIT_LABELS[mode]}</b>
         <button type="button" class="fit-link" onclick="closeFit()">닫기</button></div>
-      ${photo ? "" : '<p class="fit-intro">사이즈를 선택해 허리, 허벅지, 총장을 확인하세요.</p>'}
-      ${FitButtons("size", FIT_SIZES.map((item) => [item,item]), "비교할 사이즈")}
+      ${photo ? "" : '<p class="fit-intro">사이즈를 선택해 실측값을 확인하세요.</p>'}
+      ${FitButtons("size", fitSizes(p, mode).map((item) => [item,item]), "비교할 사이즈")}
       ${photo ? FitButtons("angle", [["front","정면"],["side","측면"]], "촬영 각도") + FitPhoto(p, size, angle) : ""}
       ${FitMeasures(p.measure, size)}</div>`;
 }
@@ -458,6 +471,7 @@ function OptionSheet(p) {
     <div class="sheet" role="dialog" aria-label="옵션 선택">
       <div class="handle"></div>
       <div class="sheet-head"><b>옵션 선택</b></div>
+      ${p.model ? `<p class="fit-model">모델 착용 정보 · ${p.model.height}cm · ${p.model.weight}kg · ${fitEscape(p.model.size)} 착용</p>` : ""}
       ${FitEntry(p)}
       ${p.sizes.map((s) => `
         <button class="radio ${state.selectedSize === s.size ? "on" : ""}" ${s.stock === "품절" ? "disabled" : ""} onclick="pickSize('${s.size}')">
@@ -521,9 +535,9 @@ function render() {
   document.getElementById("app").innerHTML = pages[state.page]();
 }
 window.addEventListener("storage", (event) => {
-  if (event.key !== FIT_STORAGE_KEY && event.key !== null) return;
-  if (state.page !== "detail" || state.productId !== "denim") return;
-  if (fitView && !fitModes(findProduct("denim")).includes(fitView.mode)) fitView = null;
+  if (state.page !== "detail" || (event.key !== reviewKey(state.productId) && event.key !== null)) return;
+  const product = findProduct(state.productId);
+  if (fitView && !fitModes(product).includes(fitView.mode)) fitView = null;
   if (fitView) {
     const activeId = document.activeElement?.id;
     const expanded = document.getElementById("fit-table")?.open;

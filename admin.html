@@ -6,46 +6,62 @@
 <title>데일리핏 · 사이즈 비교 관리</title>
 <style>
   * { box-sizing: border-box }
-  body { margin: 0; background: #f1f4f8; color: #19283c; font: 16px/1.5 system-ui, "Malgun Gothic", sans-serif }
-  header { background: #182a43; color: white }
-  .bar, main { width: min(100% - 32px, 850px); margin-inline: auto }
-  .bar { min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 12px }
-  .bar a { color: #e1edff }
-  main { padding-block: 26px 42px }
-  h1 { margin: 0 0 6px; font-size: clamp(24px, 4vw, 34px); letter-spacing: -.04em }
-  h2 { margin: 0 0 8px; font-size: 20px }
+  body { margin: 0; background: #f0f5f3; color: #172a25; font: 16px/1.5 system-ui, "Malgun Gothic", sans-serif }
+  header { background: #173e36; color: white }
+  .bar, main { width: min(100% - 36px, 1120px); margin-inline: auto }
+  .bar { min-height: 72px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-block: 10px }
+  .toolbar, .search-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap }
+  .toolbar a { display: inline-flex; align-items: center; min-height: 42px; border-radius: 8px; background: #fff; color: #173e36; padding: 6px 12px; text-decoration: none; font-size: 14px }
+  .toolbar button { font-size: 14px }
+  .toolbar button[aria-pressed="true"] { color: #143b30; background: #c9eee0; border-color: #a8d8c8 }
+  main { display: grid; grid-template-columns: minmax(238px, 273px) minmax(0, 1fr); gap: 20px; align-items: start; padding-block: 22px 42px }
+  h1 { margin: 0; font-size: 23px; letter-spacing: -.03em }
+  h2 { margin: 0 0 8px; font-size: 19px }
+  h3 { margin: 18px 0 7px; font-size: 16px }
   p { margin: 0 0 10px }
-  .muted { color: #475870; font-size: 14px }
-  .panel { background: white; border: 1px solid #dce3ed; border-radius: 14px; padding: 18px; margin-top: 16px }
+  .muted { color: #52635d; font-size: 14px }
+  .panel { background: #fff; border: 1px solid #dce8e3; border-radius: 14px; padding: 18px; min-width: 0 }
+  .product-sidebar { position: sticky; top: 16px }
+  #product-detail { border-top: 1px solid #e3ebe8; margin-top: 16px; padding-top: 15px }
+  #product-number-form label { display: block; margin: 12px 0 5px }
+  .search-row input { max-width: 220px }
+  #product-error { color: #9a342a; margin: 5px 0 0; font-size: 14px }
+  #reset-confirm { background: #eff8f3; border: 1px solid #cce0d7; border-radius: 10px; padding: 12px; margin: 12px 0 }
   .heading, .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
   .heading { justify-content: space-between }
   .heading h2 { margin: 0 }
   .actions { margin-top: 13px }
   button, input, textarea { font: inherit }
-  button { min-height: 42px; border: 1px solid #bdcbdc; border-radius: 8px; background: white; color: #19283c; padding: 6px 12px; cursor: pointer }
-  button.primary, button[aria-pressed="true"] { background: #214b82; border-color: #214b82; color: white; font-weight: 700 }
+  button { min-height: 42px; border: 1px solid #ccd9d4; border-radius: 8px; background: #fff; color: #172a25; padding: 6px 12px; cursor: pointer }
+  button.primary { background: #22634e; border-color: #22634e; color: white; font-weight: 700 }
   button:disabled { opacity: .55; cursor: default }
   :focus-visible { outline: 3px solid #6a9ce1; outline-offset: 2px }
-  input, textarea { color: #19283c; background: #f8fafd; border: 1px solid #c4d0e0; border-radius: 7px; min-height: 40px; width: 100%; padding: 6px 8px }
+  input, textarea { color: #172a25; background: #fbfdfc; border: 1px solid #cdd9d4; border-radius: 7px; min-height: 40px; width: 100%; padding: 6px 8px }
   input[readonly], textarea[readonly] { background: #f1f4f8 }
   tbody th { text-align: left }
   .table { overflow-x: auto; margin-block: 8px }
-  table { width: 100%; border-collapse: collapse; min-width: 390px; text-align: center; font-size: 14px }
+  table { width: 100%; border-collapse: collapse; min-width: 300px; text-align: center; font-size: 14px }
   th, td { padding: 6px; border-bottom: 1px solid #e1e7f0 }
-  thead th { background: #edf3fa }
-  td input { text-align: center; min-width: 58px }
-  .badge { color: #204775; background: #e6eef9; padding: 4px 9px; border-radius: 6px; font-size: 14px; font-weight: 700 }
-  .product-picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-top: 12px }
-  .product-card { display: grid; grid-template-columns: 39px minmax(0, 1fr); gap: 8px; align-items: center; text-align: left; min-height: 70px; padding: 8px; overflow-wrap: anywhere }
-  .product-card svg { display: block }
-  .card-meta { display: block; margin-bottom: 2px; font-size: 12px; color: #475870 }
-  .product-card[aria-pressed="true"] .card-meta { color: #e1edff }
+  thead th { background: #edf5f1 }
+  td input { text-align: left; min-width: 50px }
+  .badge { flex: none; white-space: nowrap; color: #45574f; background: #e9efec; padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 700 }
+  .badge[data-status="approved"] { color: #155743; background: #dff4e9 }
+  .badge[data-status="pending"] { color: #71480f; background: #fff1d3 }
+  .badge[data-status="rejected"] { color: #943b30; background: #fcece8 }
+  .product-picker { display: grid; gap: 7px; margin-top: 12px }
+  .product-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; text-align: left; min-height: 57px; padding: 8px 10px; overflow-wrap: anywhere; font-size: 14px }
+  .product-card[aria-pressed="true"] { background: #e7f4ee; border-color: #82ae9e; box-shadow: inset 3px 0 #3f836a; font-weight: 700 }
+  .card-meta { display: block; font-size: 12px; color: #52635d; font-weight: 400 }
   .product-info { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 10px }
   .product-thumb { flex: none; padding: 7px; background: #f1f4f8; border-radius: 8px }
   .product-thumb svg { display: block }
   .product-options { display: flex; gap: 6px; flex-wrap: wrap; list-style: none; padding: 0; margin: 4px 0 12px }
   .product-options li { border: 1px solid #dce3ed; padding: 3px 8px; border-radius: 6px; font-size: 14px }
   .product-options small { font-size: 12px; color: #475870 }
+  .model-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 6px 0 14px }
+  .model-grid div { border: 1px solid #dce8e3; border-radius: 8px; padding: 7px 9px; font-size: 14px }
+  .model-grid dt { color: #52635d; font-size: 13px }
+  .model-grid dd { margin: 2px 0 0; font-weight: 700 }
   .measure-guide { margin: 14px 0; padding: 14px; background: #f4f7fc; border: 1px solid #dce5f2; border-radius: 12px }
   .measure-guide h3 { margin: 0 0 5px; font-size: 17px }
   .measure-layout { display: grid; grid-template-columns: minmax(150px, 230px) 1fr; gap: 16px; align-items: center }
@@ -77,33 +93,58 @@
   #notice { min-height: 24px; margin: 9px 0 0; color: #214b82; font-size: 14px }
   #status-detail { margin-top: 8px }
   [hidden] { display: none !important }
-  @media (max-width: 550px) { .measure-layout { grid-template-columns: 1fr } .measure-figure svg { max-width: 200px } .product-picker { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+  @media (max-width: 720px) { main { grid-template-columns: 1fr; gap: 12px; padding-top: 12px } .product-sidebar { position: static } .product-picker { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+  @media (max-width: 550px) { .measure-layout { grid-template-columns: 1fr } .measure-figure svg { max-width: 200px } .bar, main { width: min(100% - 24px, 1120px) } .product-card { grid-template-columns: 1fr; gap: 4px } .product-card .badge { justify-self: start } }
   @media (max-width: 480px) { .panel { padding: 12px } .photo-row { grid-template-columns: 1fr } }
 </style>
 </head>
 <body>
-<header><div class="bar"><strong>데일리핏 운영자</strong><a href="a.html" target="_blank" rel="noopener">고객 화면 열기</a></div></header>
+<header>
+  <div class="bar">
+    <h1>데일리핏 상품 검수</h1>
+    <div class="toolbar" role="group" aria-label="운영 도구">
+      <button type="button" id="writer" aria-pressed="true">작성자</button>
+      <button type="button" id="reviewer" aria-pressed="false">검토자</button>
+      <button type="button" id="reset" aria-expanded="false" aria-controls="reset-confirm">데이터 초기화</button>
+      <a href="a.html" target="_blank" rel="noopener">고객 화면</a>
+    </div>
+  </div>
+</header>
 <main>
-  <h1>상품별 사이즈 관리</h1>
-  <section class="panel" aria-labelledby="catalog-heading">
-    <h2 id="catalog-heading">상품 선택</h2>
-    <div class="product-picker" id="product-picker" role="group" aria-label="상품 선택"></div>
+  <section class="panel product-sidebar" aria-labelledby="catalog-heading">
+    <h2 id="catalog-heading">상품별 상태</h2>
+    <div class="product-picker" id="product-picker" role="group" aria-label="상품별 상태"></div>
   </section>
-  <section class="panel" id="product-detail" aria-label="선택한 상품 정보"></section>
-  <div id="denim-controls">
-  <section class="panel" aria-labelledby="role-heading">
-    <div class="heading">
-      <h2 id="role-heading">실습 역할</h2>
-      <div role="group" aria-label="실습 역할 선택">
-        <button type="button" id="writer" aria-pressed="true">작성자</button>
-        <button type="button" id="reviewer" aria-pressed="false">검토자</button>
+  <section class="panel product-panel" aria-labelledby="product-heading">
+    <h2 id="product-heading">상품 정보</h2>
+    <form id="product-number-form" novalidate>
+      <label for="product-number">상품 번호</label>
+      <div class="search-row">
+        <input id="product-number" inputmode="numeric" maxlength="4" aria-describedby="product-error">
+        <button type="submit">조회</button>
+      </div>
+      <p id="product-error" role="status"></p>
+    </form>
+    <div id="reset-confirm" hidden>
+      <p>이 브라우저의 실습 데이터를 원본 상품 실측값으로 되돌릴까요?</p>
+      <div class="actions">
+        <button type="button" class="primary" id="reset-yes">초기화 확인</button>
+        <button type="button" id="reset-no">취소</button>
       </div>
     </div>
-    <p class="muted" id="role-detail"></p>
-  </section>
-  <form class="panel" id="fit-form" novalidate>
-    <div class="heading"><h2>사이즈별 실측값 (cm)</h2><span class="badge" id="status">검수 완료</span></div>
+  <section id="product-detail" aria-label="선택한 상품 정보"></section>
+  <div id="denim-controls">
+  <form id="fit-form" novalidate>
+    <h3>실측표 (cm)</h3>
     <p class="muted" id="status-detail"></p>
+    <div class="table">
+      <table>
+        <thead><tr><th scope="col">실측 항목</th><th scope="col">S</th><th scope="col">M</th><th scope="col">L</th></tr></thead>
+        <tbody id="fit-rows"></tbody>
+      </table>
+    </div>
+    <p class="muted">실측값 12칸에 1~200 사이의 숫자(cm)를 입력한다. 소수 입력이 가능하다.</p>
+    <section id="denim-model" aria-label="모델 착용 정보"></section>
     <section class="measure-guide" aria-labelledby="measure-guide-heading">
       <h3 id="measure-guide-heading">바지 실측 위치</h3>
       <p class="muted">단추와 지퍼를 잠근 바지를 앞면이 위로 오도록 평평하게 놓고 잰다.</p>
@@ -139,13 +180,6 @@
         </ol>
       </div>
     </section>
-    <div class="table">
-      <table>
-        <thead><tr><th scope="col">사이즈</th><th scope="col">① 허리</th><th scope="col">② 허벅지</th><th scope="col">③ 밑위</th><th scope="col">④ 총장</th></tr></thead>
-        <tbody id="fit-rows"></tbody>
-      </table>
-    </div>
-    <p class="muted">실측값 12칸에 1~200 사이의 숫자(cm)를 입력한다. 소수 입력이 가능하다.</p>
     <details id="photo-details">
       <summary>착용 사진 및 핏 설명 (선택)</summary>
       <p class="muted">사진을 노출하려면 동일 모델의 S·M·L 정면·측면 HTTPS 이미지 주소 6개와 사이즈별 설명을 모두 입력한다. 사용할 수 있는 사진만 등록한다.</p>
@@ -161,15 +195,8 @@
     </div>
     <p id="notice" role="status" aria-live="polite"></p>
   </form>
-  <div class="actions"><button type="button" id="reset" aria-expanded="false" aria-controls="reset-confirm">데이터 초기화</button></div>
-  <div class="panel" id="reset-confirm" hidden>
-    <p>이 브라우저의 실습 데이터를 원본 상품 실측값으로 되돌릴까요?</p>
-    <div class="actions">
-      <button type="button" class="primary" id="reset-yes">초기화 확인</button>
-      <button type="button" id="reset-no">취소</button>
-    </div>
   </div>
-  </div>
+  </section>
 </main>
 <script>
 // ===================================================
@@ -253,51 +280,84 @@ const fields = ["허리", "허벅지", "밑위", "총장"];
 const measurementTypes = ["waist", "thigh", "rise", "length"];
 const tasks = [["front", "정면 사진 주소"], ["side", "측면 사진 주소"], ["note", "기장·허리 여유·핏 설명"]];
 const baseline = { rows: PRODUCTS.find((product) => product.id === "denim").measure.rows };
-const statusText = { approved: "검수 완료", pending: "검수 대기", rejected: "수정 요청" };
+const statusText = { approved: "검수 완료", pending: "검수 대기", rejected: "수정 요청", missing: "미입력" };
+const productNumbers = { denim: "1001", tee: "1002", shirt: "1003", cardigan: "1004", skirt: "1005", bag: "1006" };
 const el = (id) => document.getElementById(id);
 let role = "writer";
 
+function productStatus(product, record) {
+  if (product.id === "denim") return record.status;
+  return product.measure || product.model ? "approved" : "missing";
+}
+
+function productBadge(status, attributes = "") {
+  return '<span class="badge" data-status="' + status + '"' + attributes + '>' + statusText[status] + '</span>';
+}
+
+function modelInformation(model) {
+  const heading = '<h3>모델 정보</h3>';
+  if (!model) return heading + '<p class="muted">등록된 착용 정보 없음</p>';
+  return heading + '<dl class="model-grid"><div><dt>키</dt><dd>' + model.height +
+    'cm</dd></div><div><dt>몸무게</dt><dd>' + model.weight +
+    'kg</dd></div><div><dt>착용 사이즈</dt><dd>' + model.size + '</dd></div></dl>';
+}
+
 function selectProduct(product) {
   const isDenim = product.id === "denim";
+  el("product-number").value = productNumbers[product.id];
+  el("product-number").removeAttribute("aria-invalid");
+  el("product-error").textContent = "";
   document.querySelectorAll("#product-picker button").forEach((button) => {
     button.setAttribute("aria-pressed", button.dataset.product === product.id);
   });
   el("denim-controls").hidden = !isDenim;
-  const model = product.model;
   const measure = product.measure;
   const options = product.sizes.map(({size, stock}) =>
     '<li><strong>' + size + '</strong> <small>' + stock + '</small></li>').join("");
-  const modelNote = model ? model.height + 'cm · ' + model.weight + 'kg · ' + model.size + ' 착용' : '등록된 착용 정보 없음';
   let measureTable = '';
   if (!isDenim) {
     if (!measure) {
-      measureTable = '<p class="muted">등록된 실측값 없음</p>';
+      measureTable = '<h3>실측표 (cm)</h3><p class="muted">등록된 실측값 없음</p>';
     } else {
-      const headers = measure.cols.map((column) => '<th scope="col">' + column + '</th>').join("");
-      const rows = Object.entries(measure.rows).map(([size, values]) =>
-        '<tr><th scope="row">' + size + '</th>' + values.map((value) => '<td>' + value + '</td>').join("") + '</tr>').join("");
-      measureTable = '<h3>사이즈별 실측값 (cm)</h3><div class="table"><table><thead><tr><th scope="col">사이즈</th>' +
+      const availableSizes = Object.keys(measure.rows);
+      const headers = availableSizes.map((size) => '<th scope="col">' + size + '</th>').join("");
+      const rows = measure.cols.map((name, i) =>
+        '<tr><th scope="row">' + name + '</th>' + availableSizes.map((size) =>
+          '<td>' + measure.rows[size][i] + '</td>').join("") + '</tr>').join("");
+      measureTable = '<h3>실측표 (cm)</h3><div class="table"><table><thead><tr><th scope="col">실측 항목</th>' +
         headers + '</tr></thead><tbody>' + rows + '</tbody></table></div>';
     }
   }
-  el("product-detail").innerHTML = '<div class="product-info"><div class="product-thumb" aria-hidden="true">' +
-    productImage(product, 54) + '</div><div><h2>' + product.name + '</h2><p class="muted">' +
-    product.brand + ' · ' + product.category + '</p><p class="muted">' + (isDenim ? '실측 입력·검수' : '상품 정보 조회') +
-    '</p></div></div><ul class="product-options" aria-label="사이즈 옵션과 재고">' + options +
-    '</ul><p><strong>모델 착용 정보</strong> · ' + modelNote + '</p>' + measureTable;
+  if (isDenim) el("denim-model").innerHTML = modelInformation(product.model);
+  el("product-detail").innerHTML = '<div class="heading"><div class="product-info"><div class="product-thumb" aria-hidden="true">' +
+    productImage(product, 37) + '</div><div><h2>' + product.name + '</h2><div class="muted">' +
+    product.brand + ' · ' + product.category + (isDenim ? '' : ' · 조회 전용') +
+    '</div></div></div>' + productBadge(productStatus(product, load()), isDenim ? ' id="status"' : '') +
+    '</div><ul class="product-options" aria-label="사이즈 옵션과 재고">' + options +
+    '</ul>' + measureTable + (isDenim ? '' : modelInformation(product.model));
 }
 
+const initialRecord = load();
 el("product-picker").innerHTML = PRODUCTS.map((product) =>
-  '<button type="button" class="product-card" data-product="' + product.id + '" aria-pressed="false"><span aria-hidden="true">' +
-  productImage(product, 33) + '</span><span><span class="card-meta">' + product.category + '</span>' + product.name + '</span></button>').join("");
+  '<button type="button" class="product-card" data-product="' + product.id + '" aria-pressed="false"><span>' +
+  product.name + '<span class="card-meta">' + productNumbers[product.id] + '</span></span>' +
+  productBadge(productStatus(product, initialRecord)) + '</button>').join("");
 el("product-picker").addEventListener("click", (event) => {
   const button = event.target.closest("button[data-product]");
   if (button) selectProduct(PRODUCTS.find(({id}) => id === button.dataset.product));
 });
+el("product-number-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const field = el("product-number");
+  const product = PRODUCTS.find(({id}) => productNumbers[id] === field.value.trim());
+  if (product) { selectProduct(product); return; }
+  field.setAttribute("aria-invalid", "true");
+  el("product-error").textContent = "등록되지 않은 상품 번호입니다.";
+});
 selectProduct(PRODUCTS[0]);
 
-el("fit-rows").innerHTML = sizes.map((size) => '<tr><th scope="row">' + size + '</th>' +
-  fields.map((field, i) => '<td><input type="number" step="any" min="1" max="200" inputmode="decimal" required id="' +
+el("fit-rows").innerHTML = fields.map((field, i) => '<tr><th scope="row">' + (i + 1) + '. ' + field + '</th>' +
+  sizes.map((size) => '<td><input type="number" step="any" min="1" max="200" inputmode="decimal" required id="' +
     size + '-' + i + '" data-measure="' + measurementTypes[i] + '" aria-label="' + size + ' ' + field + ' cm"></td>').join("") + '</tr>').join("");
 el("fit-photos").innerHTML = sizes.map((size) => '<fieldset class="photo-row"><legend>' + size + '</legend>' +
   tasks.map(([id, label]) => '<label>' + label + '<input type="' + (id === "note" ? "text" : "url") +
@@ -357,8 +417,10 @@ function renderForm(record) {
   document.querySelectorAll("#fit-form input").forEach((input) => { input.readOnly = !editable; });
   el("writer").setAttribute("aria-pressed", role === "writer");
   el("reviewer").setAttribute("aria-pressed", role === "reviewer");
-  el("role-detail").textContent = role === "writer" ? "담당 상품의 데이터를 입력하고 검수를 요청한다." : "요청된 값을 검토해 승인하거나 수정 사유를 남긴다.";
-  el("status").textContent = statusText[record.status];
+  for (const badge of document.querySelectorAll('#status, [data-product="denim"] .badge')) {
+    badge.dataset.status = record.status;
+    badge.textContent = statusText[record.status];
+  }
   el("status-detail").textContent = record.status === "rejected" ? "수정 사유 · " + record.reason :
     record.status === "pending" ? "검수 전까지 고객 화면에는 마지막 승인값이 표시된다." :
     "고객 화면에는 현재 승인된 값이 표시된다. 새 값은 승인 후에 반영된다.";

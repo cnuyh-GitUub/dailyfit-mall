@@ -35,6 +35,28 @@
   thead th { background: #edf3fa }
   td input { text-align: center; min-width: 58px }
   .badge { color: #204775; background: #e6eef9; padding: 4px 9px; border-radius: 6px; font-size: 14px; font-weight: 700 }
+  .measure-guide { margin: 14px 0; padding: 14px; background: #f4f7fc; border: 1px solid #dce5f2; border-radius: 12px }
+  .measure-guide h3 { margin: 0 0 5px; font-size: 17px }
+  .measure-layout { display: grid; grid-template-columns: minmax(150px, 230px) 1fr; gap: 16px; align-items: center }
+  .measure-figure { margin: 0; text-align: center }
+  .measure-figure svg { width: 100%; display: block; margin: auto }
+  .measure-figure figcaption { margin-top: 4px; font-size: 13px; color: #475870 }
+  .measure-legend { padding: 0; margin: 0; list-style: none; display: grid; gap: 8px }
+  .measure-legend li { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: start; gap: 8px; padding: 6px; border: 1px solid transparent; border-radius: 8px; font-size: 14px }
+  .measure-legend strong { display: block }
+  .measure-tag { display: inline-grid; width: 22px; height: 22px; place-items: center; border-radius: 50%; background: var(--measure-color); color: #fff; font-size: 13px; font-weight: 700 }
+  .measure-waist { --measure-color: #196844; --measure-line: #79f1b7 }
+  .measure-thigh { --measure-color: #854414; --measure-line: #ffd58d }
+  .measure-rise { --measure-color: #674090; --measure-line: #edbcff }
+  .measure-length { --measure-color: #174f92; --measure-line: #78b8ff }
+  .measure-path { fill: none; stroke: var(--measure-line); stroke-width: 2.5; stroke-linecap: round }
+  .measure-length .measure-path { stroke: #2a6dbb }
+  .measure-mark { fill: var(--measure-color); stroke: #fff; stroke-width: 1.4 }
+  .measure-number { fill: #fff; font-size: 10px; font-weight: 700; text-anchor: middle }
+  #fit-form:has(input[data-measure="waist"]:focus) .measure-legend .measure-waist,
+  #fit-form:has(input[data-measure="thigh"]:focus) .measure-legend .measure-thigh,
+  #fit-form:has(input[data-measure="rise"]:focus) .measure-legend .measure-rise,
+  #fit-form:has(input[data-measure="length"]:focus) .measure-legend .measure-length { background: #fff; border-color: var(--measure-color) }
   details { margin-top: 14px }
   summary { cursor: pointer; font-weight: 700 }
   .photo-row { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; margin: 10px 0 }
@@ -44,6 +66,7 @@
   #notice { min-height: 24px; margin: 9px 0 0; color: #214b82; font-size: 14px }
   #status-detail { margin-top: 8px }
   [hidden] { display: none !important }
+  @media (max-width: 550px) { .measure-layout { grid-template-columns: 1fr } .measure-figure svg { max-width: 200px } }
   @media (max-width: 480px) { .panel { padding: 12px } .photo-row { grid-template-columns: 1fr } }
 </style>
 </head>
@@ -65,9 +88,44 @@
   <form class="panel" id="fit-form" novalidate>
     <div class="heading"><h2>사이즈별 실측값 (cm)</h2><span class="badge" id="status">검수 완료</span></div>
     <p class="muted" id="status-detail"></p>
+    <section class="measure-guide" aria-labelledby="measure-guide-heading">
+      <h3 id="measure-guide-heading">바지 실측 위치</h3>
+      <p class="muted">단추와 지퍼를 잠근 바지를 앞면이 위로 오도록 평평하게 놓고 잰다.</p>
+      <div class="measure-layout">
+        <figure class="measure-figure">
+          <svg viewBox="-9 -15 185 239" role="img" aria-label="와이드 데님 팬츠 앞면의 허리, 허벅지, 밑위, 총장 측정 위치">
+            <!-- 고객 화면의 와이드 데님 팬츠 상품 그림 -->
+            <path d="M30 10 H120 L128 60 L148 210 H86 L75 80 L64 210 H2 L22 60 Z" fill="#4A6A9A" stroke="rgba(0,0,0,.12)"/>
+            <g class="measure-waist">
+              <path class="measure-path" d="M30 10 H120 M30 6 V14 M120 6 V14"/>
+              <circle class="measure-mark" cx="52" cy="-4" r="8"/><text class="measure-number" x="52" y="0">1</text>
+            </g>
+            <g class="measure-thigh">
+              <path class="measure-path" d="M76 88 H131 M76 84 V92 M131 84 V92"/>
+              <circle class="measure-mark" cx="106" cy="103" r="8"/><text class="measure-number" x="106" y="107">2</text>
+            </g>
+            <g class="measure-rise">
+              <path class="measure-path" d="M75 13 V80 M71 13 H79 M71 80 H79"/>
+              <circle class="measure-mark" cx="62" cy="44" r="8"/><text class="measure-number" x="62" y="48">3</text>
+            </g>
+            <g class="measure-length">
+              <path class="measure-path" d="M127 10 L136 60 L156 210 M121 10 H132 M149 210 H161"/>
+              <circle class="measure-mark" cx="157" cy="124" r="8"/><text class="measure-number" x="157" y="128">4</text>
+            </g>
+          </svg>
+          <figcaption>고객 화면의 데님 상품 이미지에 측정 위치 표시</figcaption>
+        </figure>
+        <ol class="measure-legend">
+          <li class="measure-waist"><span class="measure-tag" aria-hidden="true">1</span><span><strong>허리</strong>허리단 위쪽의 왼쪽 끝에서 오른쪽 끝까지 가로로 잰다. 입력할 때는 기존 상품 실측표의 단면·둘레 기준을 따른다.</span></li>
+          <li class="measure-thigh"><span class="measure-tag" aria-hidden="true">2</span><span><strong>허벅지</strong>가랑이 봉제선 바로 아래에서 한쪽 바지 다리의 안쪽 봉제선부터 바깥쪽 끝까지 가로로 잰다.</span></li>
+          <li class="measure-rise"><span class="measure-tag" aria-hidden="true">3</span><span><strong>밑위</strong>앞면 허리단 가운데 윗끝에서 두 다리가 만나는 가랑이 봉제선까지 잰다.</span></li>
+          <li class="measure-length"><span class="measure-tag" aria-hidden="true">4</span><span><strong>총장</strong>허리단 옆면의 윗끝에서 바지 밑단까지 바깥쪽 봉제선을 따라 잰다.</span></li>
+        </ol>
+      </div>
+    </section>
     <div class="table">
       <table>
-        <thead><tr><th scope="col">사이즈</th><th scope="col">허리</th><th scope="col">허벅지</th><th scope="col">밑위</th><th scope="col">총장</th></tr></thead>
+        <thead><tr><th scope="col">사이즈</th><th scope="col">① 허리</th><th scope="col">② 허벅지</th><th scope="col">③ 밑위</th><th scope="col">④ 총장</th></tr></thead>
         <tbody id="fit-rows"></tbody>
       </table>
     </div>
@@ -100,6 +158,7 @@
 const KEY = "dailyfit.denim-fit-review.v1";
 const sizes = ["S", "M", "L"];
 const fields = ["허리", "허벅지", "밑위", "총장"];
+const measurementTypes = ["waist", "thigh", "rise", "length"];
 const tasks = [["front", "정면 사진 주소"], ["side", "측면 사진 주소"], ["note", "기장·허리 여유·핏 설명"]];
 const baseline = { rows: { S: [72,31,28,100], M: [76,32.5,29,101], L: [80,34,30,102] } };
 const statusText = { approved: "검수 완료", pending: "검수 대기", rejected: "수정 요청" };
@@ -108,7 +167,7 @@ let role = "writer";
 
 el("fit-rows").innerHTML = sizes.map((size) => '<tr><th scope="row">' + size + '</th>' +
   fields.map((field, i) => '<td><input type="number" step="any" min="1" max="200" inputmode="decimal" required id="' +
-    size + '-' + i + '" aria-label="' + size + ' ' + field + ' cm"></td>').join("") + '</tr>').join("");
+    size + '-' + i + '" data-measure="' + measurementTypes[i] + '" aria-label="' + size + ' ' + field + ' cm"></td>').join("") + '</tr>').join("");
 el("fit-photos").innerHTML = sizes.map((size) => '<fieldset class="photo-row"><legend>' + size + '</legend>' +
   tasks.map(([id, label]) => '<label>' + label + '<input type="' + (id === "note" ? "text" : "url") +
     '" id="' + size + '-' + id + '" aria-label="' + size + ' ' + label + '" maxlength="' +
